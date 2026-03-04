@@ -4,10 +4,14 @@ import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.security.core.AuthenticationException;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.security.web.authentication.AuthenticationFailureHandler;
+import org.springframework.stereotype.Component;
 
+import com.java.repository.MemberRepository;
+import com.java.repository.RefreshTokenRepository;
 import com.java.utils.ErrorCode;
 import com.java.utils.ErrorResponse;
 import com.java.utils.exception.BaCdException;
+import com.java.utils.security.jwt.JwtUtil;
 
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
@@ -15,8 +19,11 @@ import tools.jackson.databind.ObjectMapper;
 
 import java.io.IOException;
 
+@Component
 public class LoginFailureHandler implements AuthenticationFailureHandler {
 	private final ObjectMapper objectMapper = new ObjectMapper();
+
+	public LoginFailureHandler() {}
 
     @Override
     public void onAuthenticationFailure(HttpServletRequest request,

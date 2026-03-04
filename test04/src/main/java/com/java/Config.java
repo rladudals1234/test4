@@ -14,19 +14,37 @@ import com.java.utils.security.LoginFailureHandler;
 import com.java.utils.security.LoginSuccessHandler;
 import com.java.utils.security.jwt.JwtFilter;
 
+import jakarta.servlet.http.HttpServletResponse;
+
 @Configuration
 @EnableWebSecurity
 public class Config {
 
+	private final LoginSuccessHandler loginSuccessHandler;
+	private final LoginFailureHandler loginFailureHandler;
+
 	private final JwtFilter jwtFilter;
 
-    public Config(JwtFilter jwtFilter) {
+    public Config(JwtFilter jwtFilter,
+            LoginSuccessHandler loginSuccessHandler,
+            LoginFailureHandler loginFailureHandler) {
         this.jwtFilter = jwtFilter;
+        this.loginSuccessHandler = loginSuccessHandler;
+        this.loginFailureHandler = loginFailureHandler;
     }
 
     @Bean
     public SecurityFilterChain filterChain(HttpSecurity http) throws Exception {
         http
+	        .cors(cors -> cors.configurationSource(request -> {
+	            var config = new org.springframework.web.cors.CorsConfiguration();
+	            config.setAllowedOrigins(java.util.List.of("http://localhost:5173"));
+	            //config.setAllowedMethods(java.util.List.of("GET", "POST", "PUT", "DELETE"));
+	            config.setAllowedHeaders(java.util.List.of("*"));
+	            config.addAllowedMethod("*");
+	            config.setAllowCredentials(true); // 쿠키 전송 핵심
+	            return config;
+	        }))
             .csrf(csrf -> csrf.disable())
             .authorizeHttpRequests(auth -> auth
 	            .requestMatchers(
@@ -59,19 +77,24 @@ public class Config {
 	            .loginProcessingUrl("/loginProcess.do")		//로그인 처리 url(시큐리티에서 자동 진행 따로 커스텀 가능)
 	            .usernameParameter("memberId")
 	            .passwordParameter("pw")
-	            .successHandler(new LoginSuccessHandler()) // 성공 핸들러
-	            .failureHandler(new LoginFailureHandler()) // 실패 핸들러
+	            .successHandler(loginSuccessHandler) // 성공 핸들러
+	            .failureHandler(loginFailureHandler) // 실패 핸들러
 	            //.defaultSuccessUrl("/admin/user/list.do", true)	//ajax 아닌경우
 	            .permitAll()
 	        )
 	        .logout(logout -> logout
 	        	.logoutUrl("/logout.do")		//logout 받을 url주소
-	            .logoutSuccessUrl("/login.do")	//logout 성공 시 이동할 페이지
-	            .invalidateHttpSession(true).deleteCookies("JSESSIONID")
+	            //.logoutSuccessUrl("/login.do")	//logout 성공 시 이동할 페이지
+	            //.invalidateHttpSession(true).deleteCookies("JSESSIONID")
+	            .deleteCookies("accessToken", "refreshToken") // 쿠키 삭제 명령
+	            .logoutSuccessHandler((request, response, authentication) -> {
+	                response.setStatus(HttpServletResponse.SC_OK);
+	                response.setContentType("application/json;charset=UTF-8");
+	                response.getWriter().write("{\"success\": true, \"message\": \"로그아웃 성공\"}");
+	            })
 	        )
+	        .addFilterBefore(jwtFilter, UsernamePasswordAuthenticationFilter.class)
             .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS));
-
-        http.addFilterBefore(jwtFilter, UsernamePasswordAuthenticationFilter.class);
 
         return http.build();
     }

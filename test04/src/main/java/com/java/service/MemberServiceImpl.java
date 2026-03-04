@@ -64,7 +64,7 @@ public class MemberServiceImpl implements MemberService {
 
 	@Override
 	public List<Member> findAll() {
-		Sort sort = Sort.by(Sort.Order.desc("name"), Sort.Order.asc("id"));
+		Sort sort = Sort.by(Sort.Order.desc("name"), Sort.Order.asc("memberId"));
 		return memberRepository.findAll(sort);
 		//return memberRepository.findAll(Sort.by(Sort.Order.desc("name"), Sort.Order.asc("id")));
 	}

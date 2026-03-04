@@ -36,4 +36,5 @@ public class RefreshToken {
         this.token = newToken;
     }
 
+    //만료시간등 추가필요
 }
